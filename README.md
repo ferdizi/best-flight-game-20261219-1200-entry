@@ -4,9 +4,10 @@
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/ferdizi/best-flight-game-20261219-1200-entry/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/ferdizi/best-flight-game-20261219-1200-entry/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
-A complete flight game in the browser: six sorties over the low-poly island of
-Vesper Cay — sky-ring runs, a parachute cargo drop, a canyon slalom, a rescue
-search, a storm return and a judged precision landing. Throttle and bank
+A complete flight game in the browser: eight sorties over the low-poly island
+of Vesper Cay — sky-ring runs, parachute cargo drops, a canyon slalom, a
+rescue search, a storm return, a judged precision landing, a dawn lighthouse
+dash and the evening night-mail run. Throttle and bank
 discipline matter: fly slow and she stalls, fly thirsty and the tank empties,
 meet the ground hard and the hull remembers. Chase, cockpit and tower
 cameras, lit instruments, airspeed/altitude tapes, compass ribbon, island

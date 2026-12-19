@@ -320,11 +320,11 @@ function drawBanner(ctx, text) {
 
 export function menuLayout() {
   const cards = [];
-  for (let i = 0; i < 6; i++) {
-    cards.push({ x: 36, y: 196 + i * 82, w: 560, h: 70 });
+  for (let i = 0; i < 8; i++) {
+    cards.push({ x: 36, y: 184 + i * 61, w: 560, h: 53 });
   }
-  const upgrades = UPGRADES.map((_, i) => ({ x: 946, y: 468 + i * 74, w: 150, h: 40 }));
-  return { cards, upgrades, fly: { x: 36, y: 700, w: 560, h: 62 } };
+  const upgrades = UPGRADES.map((_, i) => ({ x: 946, y: 470 + i * 60, w: 150, h: 40 }));
+  return { cards, upgrades, fly: { x: 36, y: 684, w: 560, h: 60 } };
 }
 
 export function drawMenu(ctx, game, time) {
@@ -337,7 +337,7 @@ export function drawMenu(ctx, game, time) {
 
   label(ctx, "SKYWARD SORTIE", 38, 78, 54, "#ffffff");
   label(ctx, "ISLAND AIR PATROL · VESPER CAY", 40, 112, 19, GOLD);
-  label(ctx, "Six sorties. One little aeroplane. Fuel, weather and gravity all have opinions.",
+  label(ctx, "Eight sorties. One little aeroplane. Fuel, weather and gravity all have opinions.",
     40, 142, 16.5, "#d7e6f5", "left", "600");
   label(ctx, `★ ${game.starsBank} stars banked`, 1242, 58, 20, GOLD, "right");
 
@@ -352,13 +352,13 @@ export function drawMenu(ctx, game, time) {
     ctx.strokeStyle = selected ? GOLD : PANEL_EDGE;
     ctx.lineWidth = selected ? 3 : 1.5;
     ctx.stroke();
-    label(ctx, mission.name, card.x + 18, card.y + 30, 20, selected ? "#ffffff" : INK);
-    label(ctx, mission.goal, card.x + 18, card.y + 55, 14.5, DIM, "left", "600");
+    label(ctx, mission.name, card.x + 18, card.y + 24, 19, selected ? "#ffffff" : INK);
+    label(ctx, mission.goal, card.x + 18, card.y + 44, 13.5, DIM, "left", "600");
     const stars = game.missionStars[mission.id] || 0;
     label(ctx, "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars),
-      card.x + card.w - 18, card.y + 32, 20, GOLD, "right");
+      card.x + card.w - 18, card.y + 26, 19, GOLD, "right");
     label(ctx, `par ${formatClock(mission.parSeconds)} · wind ${mission.windKt} kt`,
-      card.x + card.w - 18, card.y + 56, 13.5, DIM, "right", "600");
+      card.x + card.w - 18, card.y + 45, 13, DIM, "right", "600");
   });
 
   // Selected mission briefing + fly button.
@@ -378,7 +378,7 @@ export function drawMenu(ctx, game, time) {
   label(ctx, "HANGAR — PATROL PLANE “07”", 656, 362, 15, GOLD);
   drawPlaneProfile(ctx, 938, 414, 0.9, time);
   UPGRADES.forEach((upgrade, i) => {
-    const y = 468 + i * 74;
+    const y = 470 + i * 60;
     const level = game.upgrades[upgrade.id] || 0;
     label(ctx, `${upgrade.icon}  ${upgrade.name}`, 656, y + 20, 16.5, INK);
     label(ctx, upgrade.blurb, 656, y + 42, 13, DIM, "left", "600");
@@ -399,7 +399,7 @@ export function drawMenu(ctx, game, time) {
     label(ctx, maxed ? "MAXED" : `UPGRADE ★${cost}`, btn.x + btn.w / 2, btn.y + 26, 15,
       afford || maxed ? "#ffffff" : DIM, "center");
   });
-  label(ctx, "Click a sortie, spend stars, then fly. Keys 1–6 pick a mission, Enter takes off.",
+  label(ctx, "Click a sortie, spend stars, then fly. Keys 1–8 pick a mission, Enter takes off.",
     656, 742, 13.5, DIM, "left", "600");
 }
 

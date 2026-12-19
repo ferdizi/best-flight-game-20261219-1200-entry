@@ -432,9 +432,9 @@ function setupShotMode(shot) {
   if (shot === "hangar") {
     game.screen = "menu";
     game.selectedMission = 0;
-    game.starsBank = 7;
-    game.missionStars = { "ring-run": 3, "cargo-drop": 2 };
-    game.upgrades = { engine: 1, tank: 1, armor: 0 };
+    game.starsBank = 9;
+    game.missionStars = { "ring-run": 3, "cargo-drop": 2, "canyon-slalom": 3, "lighthouse-dash": 2 };
+    game.upgrades = { engine: 1, tank: 1, armor: 0, wing: 1 };
     return;
   }
   game.screen = "flying";
@@ -446,12 +446,12 @@ function setupShotMode(shot) {
     game.missionState.elapsed = 74;
     game.missionState.checklist[0].label = "Sky rings 2/8";
     game.plane = createPlane({
-      airborne: true, x: -262, y: 382, z: 802, heading: rad(49), pitch: rad(3),
-      roll: rad(-13), speedKt: 148, throttle: 0.72, fuel: 68, damage: 6, gearDown: false,
+      airborne: true, x: -262, y: 382, z: 802, heading: rad(49), pitch: rad(4),
+      roll: rad(-19), speedKt: 152, throttle: 0.74, fuel: 68, damage: 6, gearDown: false,
     });
     game.plane.verticalMs = 3.4;
     game.plane.gForce = 1.15;
-    game.banner = { text: "RING 2/8 +150", until: 99 };
+    game.banner = { text: "RING 2/8  +150", until: 99 };
   } else if (shot === "cockpit") {
     game.selectedMission = 5;
     game.missionState = createMissionState(MISSIONS[5]);

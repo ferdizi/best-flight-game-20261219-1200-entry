@@ -42,6 +42,7 @@ export class Input {
       KeyM: "mute", Space: "drop", Enter: "confirm", Escape: "back",
       Digit1: "mission-0", Digit2: "mission-1", Digit3: "mission-2",
       Digit4: "mission-3", Digit5: "mission-4", Digit6: "mission-5",
+      Digit7: "mission-6", Digit8: "mission-7",
     };
     if (actions[event.code]) this.onAction(actions[event.code]);
   }

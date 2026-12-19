@@ -60,7 +60,7 @@ export function stepPlane(plane, input, dt, upgrades, wind) {
   if (!input.pitchHeld) plane.pitch += (0 - plane.pitch) * dt * 0.35;
 
   const speedMs = plane.speedKt * 0.5144;
-  const liftSpeed = FLIGHT.stallSpeedKt - plane.flaps * 7;
+  const liftSpeed = FLIGHT.stallSpeedKt - plane.flaps * 7 - (upgrades.wing || 0) * 4;
   plane.stalled = plane.airborne && plane.speedKt < liftSpeed;
   if (plane.stalled) {
     plane.pitch = clamp(plane.pitch - dt * 0.55, rad(-42), rad(34));

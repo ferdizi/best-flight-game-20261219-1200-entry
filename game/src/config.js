@@ -17,8 +17,8 @@ export const FLIGHT = {
 export const SKY_PHASES = {
   dawn: {
     name: "Dawn patrol",
-    top: "#3d5a8f", mid: "#8fb4d8", horizon: "#f6c98b", sun: "#ffe3ae",
-    fog: [246, 201, 155], ocean: "#2e6f92", oceanDeep: "#1d4e6e", ambient: 0.92,
+    top: "#4a7ab5", mid: "#a8cbe8", horizon: "#ffd9a3", sun: "#fff0c4",
+    fog: [250, 214, 168], ocean: "#33809f", oceanDeep: "#22607e", ambient: 1.02,
   },
   noon: {
     name: "Midday",
@@ -27,8 +27,8 @@ export const SKY_PHASES = {
   },
   sunset: {
     name: "Golden hour",
-    top: "#33477e", mid: "#7d7fb8", horizon: "#ffb066", sun: "#ffd9a0",
-    fog: [250, 184, 128], ocean: "#33648c", oceanDeep: "#224a6e", ambient: 0.96,
+    top: "#3a6ea8", mid: "#93b8dc", horizon: "#ffc98a", sun: "#ffe9bb",
+    fog: [252, 203, 150], ocean: "#2f7ca6", oceanDeep: "#1d5a80", ambient: 1.08,
   },
   storm: {
     name: "Storm return",
@@ -44,6 +44,8 @@ export const UPGRADES = [
     blurb: "+35% fuel capacity per level" },
   { id: "armor", name: "Reinforced Frame", icon: "HULL", max: 3, cost: [2, 4, 6],
     blurb: "Hard landings hurt 30% less per level" },
+  { id: "wing", name: "High-Lift Wing Kit", icon: "WING", max: 3, cost: [2, 3, 5],
+    blurb: "Stall speed -4 kt per level" },
 ];
 
 export const CONTROLS_TEXT = [

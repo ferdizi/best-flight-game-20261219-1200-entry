@@ -1,6 +1,7 @@
-// Six sorties over Vesper Cay. Each mission is a list of objectives the HUD
-// ticks off live: ring gates, a cargo drop, a rescue search, a storm return
-// and a precision landing. Stars earned buy hangar upgrades between flights.
+// Eight sorties over Vesper Cay. Each mission is a list of objectives the HUD
+// ticks off live: ring gates, cargo drops, a rescue search, a storm return,
+// a precision landing, a dawn coast race and the evening mail run. Stars
+// earned buy hangar upgrades between flights.
 
 import { rad } from "./config.js";
 
@@ -50,6 +51,24 @@ export const MISSIONS = [
     brief: "One approach, judged like a checkride: gear, flaps, on speed, on the centreline, gentle.",
     goal: "precision landing", parSeconds: 180, windKt: 8, gustKt: 2, windDir: 1.1,
     spawn: { airborne: true, x: -2350, y: 260, z: 1450, heading: rad(90), speedKt: 96, throttle: 0.42, gearDown: true, flaps: 1 },
+  },
+  {
+    id: "lighthouse-dash", name: "7 · Lighthouse Dash", kind: "rings", phase: "dawn",
+    brief: "Race the sunrise around the coast: nine gates hugging the cliffs, then home before the light turns.",
+    goal: "9 coast gates", parSeconds: 190, windKt: 9, gustKt: 3, windDir: 1.9,
+    spawn: { airborne: true, x: -2100, y: 300, z: 900, heading: rad(78), speedKt: 142, throttle: 0.8, gearDown: false },
+    rings: [
+      [-1600, 290, 620], [-1050, 260, 380], [-480, 310, 240], [120, 280, 330],
+      [700, 330, 560], [1250, 300, 860], [1680, 340, 1240], [1500, 290, 1720],
+      [820, 260, 1980],
+    ],
+  },
+  {
+    id: "night-mail", name: "8 · Night Mail", kind: "cargo", phase: "sunset",
+    brief: "The evening post must reach the lighthouse keeper. One crate, fading light, no second pass.",
+    goal: "drop at the lighthouse", parSeconds: 230, windKt: 11, gustKt: 4, windDir: 3.4,
+    spawn: { airborne: true, x: -1750, y: 420, z: 1150, heading: rad(84), speedKt: 122, throttle: 0.68, gearDown: false, cargo: true },
+    target: { x: 1760, z: 620, name: "Lighthouse Point" },
   },
 ];
 
