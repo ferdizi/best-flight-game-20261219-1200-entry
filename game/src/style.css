@@ -1,0 +1,19 @@
+/* Skyward Sortie page shell: the whole game draws on one 1280x800 canvas. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #101623; height: 100%; }
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(1200px 700px at 50% 30%, #22304d 0%, #101623 70%);
+  overflow: hidden;
+}
+#stage { position: relative; width: min(100vw, 160vh); aspect-ratio: 1280 / 800; }
+#game {
+  width: 100%; height: 100%; display: block; border-radius: 10px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(140, 180, 255, 0.18);
+  background: #87b5d9; cursor: crosshair;
+}
+#fallback {
+  position: absolute; inset: auto 0 12px 0; margin: 0; text-align: center;
+  color: #cfe2ff; font-size: 14px; pointer-events: none; opacity: 0;
+}

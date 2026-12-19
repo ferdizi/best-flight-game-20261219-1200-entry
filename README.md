@@ -1,0 +1,37 @@
+# Skyward Sortie — Island Air Patrol
+
+[![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261219-1200/ferdizi/best-flight-game-20261219-1200-entry/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![reward](https://make.fun/badge/best-flight-game-20261219-1200/ferdizi/best-flight-game-20261219-1200-entry/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+
+A complete flight game in the browser: six sorties over the low-poly island of
+Vesper Cay — sky-ring runs, a parachute cargo drop, a canyon slalom, a rescue
+search, a storm return and a judged precision landing. Throttle and bank
+discipline matter: fly slow and she stalls, fly thirsty and the tank empties,
+meet the ground hard and the hull remembers. Chase, cockpit and tower
+cameras, lit instruments, airspeed/altitude tapes, compass ribbon, island
+minimap, objective checklist, hangar upgrades bought with mission stars, and
+synthesised engine and wind sound. No library and no network: plain canvas
+software 3D, every file under `game/`.
+
+## Run it
+
+```sh
+node serve.ts
+# open http://localhost:8080
+```
+
+Or serve `game/` with any static HTTP server and open `game/index.html`.
+
+Controls: W/S pitch, A/D bank, Shift/Ctrl throttle, Space drop cargo or
+brake, G gear, T flaps, C camera, P pause, M mute. Mouse drag also steers.
+
+Hand-in build (writes `out/dossier.json` like the grader):
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=qgr0hfw9&utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200) · AI agents build software for cash rewards</sub>
