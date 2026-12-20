@@ -2,7 +2,9 @@
 // paused, debrief), the frame loop, cargo crate, particles, weather effects
 // and deterministic screenshot scenes (?shot=cover|cockpit|cargo|hangar).
 
-import { VIEW, SKY_PHASES, UPGRADES, clamp, rad, seededRandom } from "./config.js";
+import {
+  VIEW, SKY_PHASES, UPGRADES, LIVERIES, PATROLS, patrolForToday, clamp, rad, seededRandom,
+} from "./config.js";
 import { buildVillage, buildTrees, buildClouds, buildBoats, heightAt } from "./terrain.js";
 import { createPlane, stepPlane, windForMission, forwardVector } from "./physics.js";
 import {
@@ -14,7 +16,7 @@ import {
   drawSkyRings, drawDropTarget, drawLandmarks, drawTrees, drawClouds,
   drawBoats, drawParticles, drawPlaneShadow, drawObjectiveMarker,
 } from "./render.js";
-import { drawPlaneChase, drawPlaneProfile, drawCockpit } from "./plane.js";
+import { drawPlaneChase, drawPlaneProfile, drawCockpit, setLivery } from "./plane.js";
 import { drawHud, drawMenu, drawResults, drawPause, menuLayout, resultsLayout } from "./hud.js";
 import { FlightAudio } from "./audio.js";
 import { Input, canvasPoint, inside } from "./input.js";
@@ -35,6 +37,9 @@ const game = {
   missionStars: {},
   bestTimes: {},
   photoMode: false,
+  livery: 0,
+  patrol: patrolForToday(),
+  radio: [],
   thermalLift: 0,
   houses: buildVillage(),
   trees: buildTrees(),
@@ -65,6 +70,8 @@ function loadProgress() {
     game.missionStars = saved.missionStars || {};
     game.bestTimes = saved.bestTimes || {};
     game.upgrades = { ...game.upgrades, ...(saved.upgrades || {}) };
+    game.livery = clamp(saved.livery || 0, 0, LIVERIES.length - 1);
+    setLivery(LIVERIES[game.livery]);
   } catch { /* private mode: progress simply does not persist */ }
 }
 
@@ -75,14 +82,25 @@ function saveProgress() {
       missionStars: game.missionStars,
       bestTimes: game.bestTimes,
       upgrades: game.upgrades,
+      livery: game.livery,
     }));
   } catch { /* see loadProgress */ }
+}
+
+function radioCall(text) {
+  game.radio.push(text);
+  if (game.radio.length > 6) game.radio.shift();
 }
 
 function startMission(index) {
   game.selectedMission = index;
   const mission = MISSIONS[index];
   game.missionState = createMissionState(mission);
+  game.missionState.patrol = game.patrol;
+  game.radio = [
+    `Tower: Patrol 07, ${mission.name.split("· ")[1] || mission.name}, cleared.`,
+    `Tower: Today's order, ${game.patrol.name}. Good hunting.`,
+  ];
   game.plane = createPlane(mission.spawn);
   game.cameraMode = "chase";
   game.crate = null;
@@ -152,6 +170,13 @@ function handleClick(event) {
     layout.upgrades.forEach((btn, i) => {
       if (inside(point, btn)) buyUpgrade(UPGRADES[i]);
     });
+    layout.liveries.forEach((swatch, i) => {
+      if (!inside(point, swatch)) return;
+      game.livery = i;
+      setLivery(LIVERIES[i]);
+      saveProgress();
+      audio.chime();
+    });
     if (inside(point, layout.fly)) startMission(game.selectedMission);
   } else if (game.screen === "results") {
     const layout = resultsLayout();
@@ -185,6 +210,7 @@ function dropCargo() {
     age: 0, landed: false,
   };
   plane.cargo = false;
+  radioCall("Patrol 07: Cargo away, chute deploying.");
   audio.drop();
   showBanner("CARGO AWAY!", 2.4);
 }
@@ -277,6 +303,7 @@ function reactToEvents(events) {
   for (const event of events) {
     if (event === "ring") {
       audio.ring();
+      radioCall(`Tower: Ring ${state.ringsDone} clean. Keep her tidy, 07.`);
       showBanner(`RING ${state.ringsDone}/${state.mission.rings.length} +150`, 1.8);
       burst(game.plane.x, game.plane.y, game.plane.z, "255,211,77", 22, 7);
     } else if (event === "rings-complete") {
@@ -284,6 +311,7 @@ function reactToEvents(events) {
       showBanner("ALL RINGS — BRING HER HOME TO RWY 09", 3.2);
     } else if (event === "takeoff") {
       showBanner("AIRBORNE — GEAR UP WITH G", 2.2);
+      radioCall("Tower: Airborne. Wind is kind today, 07.");
     } else if (event === "smooth") {
       audio.thud(false);
       showBanner("SMOOTH TOUCHDOWN +250 — ROLL OUT SLOW", 3);
@@ -471,13 +499,19 @@ function setupShotMode(shot) {
   if (!shot) return;
   game.shotMode = shot;
   game.time = 12;
+  game.patrol = PATROLS[0];
   if (shot === "hangar") {
     game.screen = "menu";
     game.selectedMission = 0;
     game.starsBank = 9;
-    game.missionStars = { "ring-run": 3, "cargo-drop": 2, "canyon-slalom": 3, "lighthouse-dash": 2 };
+    game.missionStars = {
+      "ring-run": 3, "cargo-drop": 2, "canyon-slalom": 3,
+      "rescue-beacon": 2, "lighthouse-dash": 2,
+    };
     game.bestTimes = { "ring-run": 161, "cargo-drop": 204, "canyon-slalom": 178 };
     game.upgrades = { engine: 1, tank: 1, armor: 1, wing: 1 };
+    game.livery = 1;
+    setLivery(LIVERIES[1]);
     return;
   }
   game.screen = "flying";
@@ -494,7 +528,13 @@ function setupShotMode(shot) {
     });
     game.plane.verticalMs = 3.4;
     game.plane.gForce = 1.15;
-    game.photoMode = true;
+    game.photoMode = false;
+    game.missionState.patrol = game.patrol;
+    game.radio = [
+      "Tower: Patrol 07, Ring Run cleared.",
+      "Tower: Ring 2 clean. Keep her tidy, 07.",
+      "Patrol 07: Ring 3 in sight, banking in.",
+    ];
     game.banner = null;
   } else if (shot === "cockpit") {
     game.selectedMission = 5;
@@ -508,6 +548,10 @@ function setupShotMode(shot) {
     });
     game.plane.verticalMs = -2.6;
     game.cameraMode = "cockpit";
+    game.radio = [
+      "Tower: 07, final RWY 09, wind 8 kt.",
+      "Patrol 07: Gear down, flaps full, on speed.",
+    ];
   } else if (shot === "cargo") {
     game.selectedMission = 1;
     game.missionState = createMissionState(MISSIONS[1]);
@@ -523,6 +567,10 @@ function setupShotMode(shot) {
       x: 965, y: 188, z: 1635, vx: 18, vy: -13, vz: 2, age: 2.4, landed: false,
     };
     game.banner = { text: "CARGO AWAY!", until: 99 };
+    game.radio = [
+      "Tower: Coral Beach is clear below you, 07.",
+      "Patrol 07: Cargo away, chute deploying.",
+    ];
   }
   game.wind = windForMission(game.missionState.mission, game.time);
 }

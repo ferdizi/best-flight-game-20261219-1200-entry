@@ -6,8 +6,15 @@ import { VIEW, clamp } from "./config.js";
 
 const HULL = "#eef2f4";
 const HULL_SHADE = "#c3ced6";
-const ACCENT = "#e4572e";
-const ACCENT_DARK = "#b23c1c";
+let ACCENT = "#e4572e";
+let ACCENT_DARK = "#b23c1c";
+
+// The hangar paint shop: one call recolours stripes, wingtips and tail.
+export function setLivery(livery) {
+  if (!livery) return;
+  ACCENT = livery.accent;
+  ACCENT_DARK = livery.dark;
+}
 const GLASS = "#9fd4e8";
 
 export function drawPlaneChase(ctx, plane, time) {

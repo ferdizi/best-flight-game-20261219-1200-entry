@@ -88,6 +88,7 @@ export function createMissionState(mission) {
     failed: false,
     failReason: "",
     score: 0,
+    patrol: null,
     messages: [],
     checklist: buildChecklist(mission),
   };
@@ -156,7 +157,7 @@ export function updateMission(state, plane, dt, events) {
     if (Math.hypot(plane.x - x, plane.y - y, plane.z - z) < 78) {
       state.ringIndex += 1;
       state.ringsDone += 1;
-      state.score += 150;
+      state.score += 150 + (state.patrol ? state.patrol.ringBonus : 0);
       state.checklist[0].label = `Sky rings ${state.ringsDone}/${m.rings.length}`;
       state.checklist[0].done = state.ringIndex >= m.rings.length;
       out.push(state.ringIndex >= m.rings.length ? "rings-complete" : "ring");
@@ -219,7 +220,8 @@ export function updateMission(state, plane, dt, events) {
     const hullItem = state.checklist.find((c) => c.label.startsWith("Hull"));
     if (hullItem) hullItem.done = plane.damage < 25;
     state.finished = true;
-    state.score += Math.max(0, Math.round((m.parSeconds - state.elapsed) * 2));
+    const parRate = state.patrol && state.patrol.id === "calm-skies" ? 4 : 2;
+    state.score += Math.max(0, Math.round((m.parSeconds - state.elapsed) * parRate));
     state.score += Math.max(0, 300 - Math.round(plane.damage * 6));
     state.score += Math.round(plane.fuel * 2);
     out.push("mission-complete");

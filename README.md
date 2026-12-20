@@ -15,7 +15,12 @@ minimap, objective checklist, hangar upgrades bought with mission stars, and
 synthesised engine and wind sound. Ride sun-warmed thermals over the slopes
 to save fuel, read each sortie's forecast and route before takeoff, chase
 your logged best times, and earn the six pilot-logbook medallions from
-First Flight to Island Legend. Press H for scenic photo mode, where the
+First Flight to Island Legend. A pilot career ladder promotes you from
+Cadet to Island Legend as sortie stars accumulate, a new patrol order
+with its own scoring bonus is posted every calendar day, the tower talks
+you through each flight on the radio log, the hangar paint shop offers
+five liveries for patrol plane 07, and every debrief stamps an S/A/B/C
+grade beside your stars. Press H for scenic photo mode, where the
 instruments step aside and the island gets the frame. No library and no
 network: plain canvas software 3D, every file under `game/`.
 

@@ -4,6 +4,7 @@
 
 import {
   VIEW, clamp, headingDegrees, compassPoint, formatClock, UPGRADES, CONTROLS_TEXT,
+  LIVERIES, careerFor,
 } from "./config.js";
 import { heightAt, RUNWAY } from "./terrain.js";
 import { altitudeAglM } from "./physics.js";
@@ -44,6 +45,7 @@ export function drawHud(ctx, game, time) {
   drawAltitudeTape(ctx, plane);
   drawSystemsBars(ctx, plane, wind);
   drawChecklist(ctx, missionState);
+  drawRadioLog(ctx, game);
   drawMinimap(ctx, game, time);
   drawFlightPathMarker(ctx, plane);
   drawWarnings(ctx, plane, missionState, time);
@@ -236,6 +238,26 @@ function drawChecklist(ctx, missionState) {
   });
 }
 
+// Tower radio: the last three calls, newest bright. The island talks back
+// as you fly, so a sortie reads as a story, not just a score ticking up.
+function drawRadioLog(ctx, game) {
+  const lines = (game.radio || []).slice(-3);
+  if (!lines.length) return;
+  const x = 16;
+  const y = 504;
+  panel(ctx, x, y, 356, 28 + lines.length * 22, 10);
+  label(ctx, "◉ TOWER 118.10", x + 14, y + 21, 12, "#7fe0a8");
+  if (game.patrol) {
+    label(ctx, `PATROL: ${game.patrol.name.toUpperCase()}`,
+      x + 342, y + 21, 11.5, GOLD, "right");
+  }
+  lines.forEach((line, i) => {
+    const fresh = i === lines.length - 1;
+    label(ctx, line, x + 14, y + 44 + i * 22, 13.5,
+      fresh ? INK : DIM, "left", fresh ? "bold" : "600");
+  });
+}
+
 function drawMinimap(ctx, game, time) {
   const { plane, missionState } = game;
   const x = VIEW.width - 232;
@@ -367,7 +389,38 @@ export function menuLayout() {
     cards.push({ x: 36, y: 178 + i * 57, w: 560, h: 50 });
   }
   const upgrades = UPGRADES.map((_, i) => ({ x: 946, y: 470 + i * 60, w: 150, h: 40 }));
-  return { cards, upgrades, fly: { x: 36, y: 640, w: 560, h: 56 } };
+  const liveries = LIVERIES.map((_, i) => ({ x: 862 + i * 36, y: 698, w: 30, h: 26 }));
+  return { cards, upgrades, liveries, fly: { x: 36, y: 640, w: 560, h: 56 } };
+}
+
+// Career board above the briefing: rank, promotion progress, banked stars
+// and today's patrol order. The whole meta-game in one glanceable panel.
+function drawCareerBoard(ctx, game) {
+  const total = Object.values(game.missionStars || {})
+    .reduce((sum, n) => sum + n, 0);
+  const career = careerFor(total);
+  panel(ctx, 632, 36, 612, 146, 12);
+  label(ctx, "PILOT CAREER", 656, 64, 13, GOLD);
+  label(ctx, career.rank.toUpperCase(), 656, 96, 30, "#ffffff");
+  label(ctx, `★ ${game.starsBank} banked · ${total}/24 sortie stars`,
+    1220, 64, 15, GOLD, "right", "600");
+  label(ctx, career.next
+    ? `${career.toNext} star${career.toNext === 1 ? "" : "s"} to ${career.next}`
+    : "Top of the ladder, legend.",
+  1220, 96, 15, DIM, "right", "600");
+  ctx.beginPath();
+  ctx.roundRect(656, 108, 564, 12, 6);
+  ctx.fillStyle = "rgba(255,255,255,0.14)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(656, 108, 564 * career.progress, 12, 6);
+  ctx.fillStyle = GOLD;
+  ctx.fill();
+  if (game.patrol) {
+    label(ctx, `TODAY'S PATROL — ${game.patrol.name.toUpperCase()}`,
+      656, 146, 15, "#7fe0a8");
+    label(ctx, game.patrol.text, 656, 168, 14, INK, "left", "600");
+  }
 }
 
 export function drawMenu(ctx, game, time) {
@@ -380,9 +433,9 @@ export function drawMenu(ctx, game, time) {
 
   label(ctx, "SKYWARD SORTIE", 38, 78, 54, "#ffffff");
   label(ctx, "ISLAND AIR PATROL · VESPER CAY", 40, 112, 19, GOLD);
-  label(ctx, "Eight sorties. One little aeroplane. Fuel, weather and gravity all have opinions.",
+  label(ctx, "Eight sorties. One little aeroplane.",
     40, 142, 16.5, "#d7e6f5", "left", "600");
-  label(ctx, `★ ${game.starsBank} stars banked`, 1242, 58, 20, GOLD, "right");
+  drawCareerBoard(ctx, game);
 
   const layout = menuLayout();
   game.missions.forEach((mission, i) => {
@@ -444,8 +497,19 @@ export function drawMenu(ctx, game, time) {
     label(ctx, maxed ? "MAXED" : `UPGRADE ★${cost}`, btn.x + btn.w / 2, btn.y + 26, 15,
       afford || maxed ? "#ffffff" : DIM, "center");
   });
+  const paint = LIVERIES[game.livery || 0];
+  label(ctx, `PAINT SHOP — ${paint.name.toUpperCase()}`, 656, 717, 13, GOLD);
+  layout.liveries.forEach((swatch, i) => {
+    ctx.beginPath();
+    ctx.roundRect(swatch.x, swatch.y, swatch.w, swatch.h, 7);
+    ctx.fillStyle = LIVERIES[i].accent;
+    ctx.fill();
+    ctx.strokeStyle = i === (game.livery || 0) ? "#ffffff" : PANEL_EDGE;
+    ctx.lineWidth = i === (game.livery || 0) ? 3 : 1.5;
+    ctx.stroke();
+  });
   label(ctx, "Click a sortie, spend stars, then fly. Keys 1–8 pick a mission, Enter takes off.",
-    656, 742, 13.5, DIM, "left", "600");
+    656, 748, 13.5, DIM, "left", "600");
 }
 
 // One calm line under the briefing: sky, wind, thermals and your best time,
@@ -564,7 +628,20 @@ export function drawResults(ctx, game, stars) {
     wrapText(ctx, missionState.failReason, 420, 268, 440, 16, "#f0c9c0");
   }
   label(ctx, "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars),
-    VIEW.width / 2, 330, 52, GOLD, "center");
+    VIEW.width / 2 - 60, 330, 52, GOLD, "center");
+  const grade = missionState.failed ? "—"
+    : stars >= 3 && missionState.score >= 950 ? "S"
+      : stars >= 3 ? "A" : stars === 2 ? "B" : "C";
+  ctx.beginPath();
+  ctx.arc(VIEW.width / 2 + 128, 312, 34, 0, Math.PI * 2);
+  ctx.fillStyle = grade === "S" ? GOLD : "rgba(255,255,255,0.12)";
+  ctx.fill();
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  label(ctx, grade, VIEW.width / 2 + 128, 328, 40,
+    grade === "S" ? "#4a3200" : INK, "center");
+  label(ctx, "GRADE", VIEW.width / 2 + 128, 362, 11, DIM, "center");
   const rows = [
     ["Final score", String(missionState.score)],
     ["Flight time", `${formatClock(missionState.elapsed)}  (par ${formatClock(missionState.mission.parSeconds)})`],

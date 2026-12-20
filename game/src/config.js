@@ -48,6 +48,59 @@ export const UPGRADES = [
     blurb: "Stall speed -4 kt per level" },
 ];
 
+// Paint schemes for patrol plane "07", picked in the hangar and kept
+// between sessions. Accent colours drive every stripe, tip and tail flash.
+export const LIVERIES = [
+  { id: "rescue", name: "Rescue Orange", accent: "#e4572e", dark: "#b23c1c" },
+  { id: "lagoon", name: "Lagoon Teal", accent: "#0e9594", dark: "#0a6e6d" },
+  { id: "royal", name: "Royal Blue", accent: "#2b5fc7", dark: "#1d448f" },
+  { id: "sunset", name: "Sunset Gold", accent: "#e8a020", dark: "#b97a10" },
+  { id: "berry", name: "Berry Red", accent: "#c72b4a", dark: "#8f1d34" },
+];
+
+// Career ladder: lifetime stars across all eight sorties promote the pilot.
+// Each rung names the next goal, so the hangar always shows a reason to fly.
+export const RANKS = [
+  { name: "Cadet", stars: 0 },
+  { name: "Pilot", stars: 3 },
+  { name: "Senior Pilot", stars: 7 },
+  { name: "Captain", stars: 11 },
+  { name: "Ace", stars: 15 },
+  { name: "Island Legend", stars: 21 },
+];
+
+export function careerFor(totalStars) {
+  let rung = 0;
+  RANKS.forEach((rank, i) => { if (totalStars >= rank.stars) rung = i; });
+  const current = RANKS[rung];
+  const next = RANKS[rung + 1] || null;
+  const span = next ? next.stars - current.stars : 1;
+  const progress = next ? clamp((totalStars - current.stars) / span, 0, 1) : 1;
+  return { rank: current.name, next: next ? next.name : null,
+    toNext: next ? next.stars - totalStars : 0, progress };
+}
+
+// One patrol order per calendar day, picked by the date so every pilot on
+// the island flies the same bonus today and a different one tomorrow.
+export const PATROLS = [
+  { id: "golden-rings", name: "Golden Rings", ringBonus: 75,
+    text: "Every sky ring pays +75 bonus today." },
+  { id: "calm-skies", name: "Calm Skies", ringBonus: 0,
+    text: "Tower waives the clock: par bonus doubled today." },
+  { id: "fuel-watch", name: "Fuel Watch", ringBonus: 25,
+    text: "Land with fuel to spare: rings pay +25 today." },
+  { id: "show-off", name: "Show-Off Sunday", ringBonus: 50,
+    text: "The village is watching: rings pay +50 today." },
+  { id: "mail-day", name: "Mail Day", ringBonus: 40,
+    text: "Extra post aboard: rings pay +40 today." },
+];
+
+export function patrolForToday(now = new Date()) {
+  const dayNumber = Math.floor(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  return PATROLS[((dayNumber % PATROLS.length) + PATROLS.length) % PATROLS.length];
+}
+
 export const CONTROLS_TEXT = [
   ["W / S or Up / Down", "pitch nose down / up"],
   ["A / D or Left / Right", "bank and turn"],
