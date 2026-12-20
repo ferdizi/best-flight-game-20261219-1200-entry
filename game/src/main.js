@@ -33,6 +33,9 @@ const game = {
   upgrades: { engine: 0, tank: 0, armor: 0 },
   starsBank: 4,
   missionStars: {},
+  bestTimes: {},
+  photoMode: false,
+  thermalLift: 0,
   houses: buildVillage(),
   trees: buildTrees(),
   clouds: buildClouds(),
@@ -60,6 +63,7 @@ function loadProgress() {
     if (!saved) return;
     game.starsBank = saved.starsBank ?? game.starsBank;
     game.missionStars = saved.missionStars || {};
+    game.bestTimes = saved.bestTimes || {};
     game.upgrades = { ...game.upgrades, ...(saved.upgrades || {}) };
   } catch { /* private mode: progress simply does not persist */ }
 }
@@ -69,6 +73,7 @@ function saveProgress() {
     localStorage.setItem("skyward-sortie", JSON.stringify({
       starsBank: game.starsBank,
       missionStars: game.missionStars,
+      bestTimes: game.bestTimes,
       upgrades: game.upgrades,
     }));
   } catch { /* see loadProgress */ }
@@ -110,6 +115,11 @@ function handleAction(action) {
   }
   if (action === "mute") {
     showBanner(audio.toggleMute() ? "SOUND OFF" : "SOUND ON", 1.4);
+    return;
+  }
+  if (action === "photo") {
+    game.photoMode = !game.photoMode;
+    if (!game.photoMode) showBanner("FULL INSTRUMENTS", 1.2);
     return;
   }
   if (game.screen !== "flying") return;
@@ -305,6 +315,12 @@ function finishMission() {
     game.starsBank += game.resultStars - previous;
     game.missionStars[state.mission.id] = game.resultStars;
   }
+  if (!state.failed) {
+    const logged = game.bestTimes[state.mission.id];
+    if (!logged || state.elapsed < logged) {
+      game.bestTimes[state.mission.id] = Math.round(state.elapsed);
+    }
+  }
   saveProgress();
   game.screen = "results";
   if (!state.failed) audio.fanfare();
@@ -316,6 +332,7 @@ function update(dt) {
   game.plane._braking = axes.braking && !game.plane.airborne;
   game.wind = windForMission(game.missionState.mission, game.time);
   const physicsEvents = stepPlane(game.plane, axes, dt, game.upgrades, game.wind);
+  applyThermals(dt);
   const missionEvents = updateMission(game.missionState, game.plane, dt, physicsEvents);
   reactToEvents([...physicsEvents, ...missionEvents]);
   if (game.plane.stalled && game.time > game.stallBeepAt) {
@@ -326,6 +343,31 @@ function update(dt) {
   spawnTrail(dt);
   updateParticles(dt);
   audio.update(game.plane, true);
+}
+
+// Sun-warmed slopes breathe upward. Over land below 650 m, outside the
+// storm, a gentle thermal adds climb you can ride to save fuel; the rising
+// motes around the wing are the tell. It never lifts a stalled wing.
+function applyThermals(dt) {
+  const plane = game.plane;
+  const phase = game.missionState.mission.phase;
+  const overLand = heightAt(plane.x, plane.z) > 24;
+  const active = plane.airborne && !plane.stalled && overLand
+    && plane.y < 650 && phase !== "storm";
+  const target = active ? 2.4 : 0;
+  game.thermalLift += (target - game.thermalLift) * Math.min(1, dt * 1.4);
+  if (game.thermalLift < 0.15) return;
+  plane.y += game.thermalLift * dt;
+  plane.verticalMs += game.thermalLift * dt * 0.6;
+  if (Math.random() < dt * 9) {
+    game.particles.push({
+      x: plane.x + (Math.random() - 0.5) * 90,
+      y: plane.y - 26,
+      z: plane.z + (Math.random() - 0.5) * 90,
+      vx: 0, vy: 11, vz: 0,
+      size: 3.2, color: "255,236,180", alpha: 0.55, life: 1, decay: 0.8,
+    });
+  }
 }
 
 function drawCrate(cam) {
@@ -434,7 +476,8 @@ function setupShotMode(shot) {
     game.selectedMission = 0;
     game.starsBank = 9;
     game.missionStars = { "ring-run": 3, "cargo-drop": 2, "canyon-slalom": 3, "lighthouse-dash": 2 };
-    game.upgrades = { engine: 1, tank: 1, armor: 0, wing: 1 };
+    game.bestTimes = { "ring-run": 161, "cargo-drop": 204, "canyon-slalom": 178 };
+    game.upgrades = { engine: 1, tank: 1, armor: 1, wing: 1 };
     return;
   }
   game.screen = "flying";
@@ -451,7 +494,8 @@ function setupShotMode(shot) {
     });
     game.plane.verticalMs = 3.4;
     game.plane.gForce = 1.15;
-    game.banner = { text: "RING 2/8  +150", until: 99 };
+    game.photoMode = true;
+    game.banner = null;
   } else if (shot === "cockpit") {
     game.selectedMission = 5;
     game.missionState = createMissionState(MISSIONS[5]);

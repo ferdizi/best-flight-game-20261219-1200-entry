@@ -12,8 +12,12 @@ discipline matter: fly slow and she stalls, fly thirsty and the tank empties,
 meet the ground hard and the hull remembers. Chase, cockpit and tower
 cameras, lit instruments, airspeed/altitude tapes, compass ribbon, island
 minimap, objective checklist, hangar upgrades bought with mission stars, and
-synthesised engine and wind sound. No library and no network: plain canvas
-software 3D, every file under `game/`.
+synthesised engine and wind sound. Ride sun-warmed thermals over the slopes
+to save fuel, read each sortie's forecast and route before takeoff, chase
+your logged best times, and earn the six pilot-logbook medallions from
+First Flight to Island Legend. Press H for scenic photo mode, where the
+instruments step aside and the island gets the frame. No library and no
+network: plain canvas software 3D, every file under `game/`.
 
 ## Run it
 
@@ -25,7 +29,8 @@ node serve.ts
 Or serve `game/` with any static HTTP server and open `game/index.html`.
 
 Controls: W/S pitch, A/D bank, Shift/Ctrl throttle, Space drop cargo or
-brake, G gear, T flaps, C camera, P pause, M mute. Mouse drag also steers.
+brake, G gear, T flaps, C camera, H scenic photo mode, P pause, M mute.
+Mouse drag also steers.
 
 Hand-in build (writes `out/dossier.json` like the grader):
 

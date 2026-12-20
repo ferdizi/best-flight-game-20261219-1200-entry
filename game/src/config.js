@@ -57,6 +57,7 @@ export const CONTROLS_TEXT = [
   ["G", "landing gear"],
   ["T", "flaps"],
   ["C", "camera: chase, cockpit, tower"],
+  ["H", "scenic photo mode: instruments away"],
   ["P", "pause"],
   ["M", "mute"],
 ];

@@ -38,7 +38,7 @@ export class Input {
     if (event.repeat) return;
     this.keys.add(event.code);
     const actions = {
-      KeyG: "gear", KeyT: "flaps", KeyC: "camera", KeyP: "pause",
+      KeyG: "gear", KeyT: "flaps", KeyC: "camera", KeyP: "pause", KeyH: "photo",
       KeyM: "mute", Space: "drop", Enter: "confirm", Escape: "back",
       Digit1: "mission-0", Digit2: "mission-1", Digit3: "mission-2",
       Digit4: "mission-3", Digit5: "mission-4", Digit6: "mission-5",

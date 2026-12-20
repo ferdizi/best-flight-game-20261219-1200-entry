@@ -34,6 +34,10 @@ function label(ctx, text, x, y, size = 12, color = DIM, align = "left", weight =
 
 export function drawHud(ctx, game, time) {
   const { plane, missionState, wind } = game;
+  if (game.photoMode) {
+    drawScenicHud(ctx, game, time);
+    return;
+  }
   drawTopBar(ctx, game);
   drawCompassRibbon(ctx, plane);
   drawSpeedTape(ctx, plane);
@@ -44,8 +48,47 @@ export function drawHud(ctx, game, time) {
   drawFlightPathMarker(ctx, plane);
   drawWarnings(ctx, plane, missionState, time);
   if (game.banner && time < game.banner.until) drawBanner(ctx, game.banner.text);
-  label(ctx, "W/S pitch · A/D bank · Shift/Ctrl throttle · Space drop/brake · G gear · T flaps · C camera · P pause",
+  label(ctx, "W/S pitch · A/D bank · Shift/Ctrl throttle · Space drop/brake · G gear · T flaps · C camera · H scenic · P pause",
     VIEW.width / 2, VIEW.height - 12, 13, "rgba(235,245,255,0.85)", "center", "600");
+}
+
+// Scenic photo mode (H): the island gets the frame. Only a slim title
+// ribbon, two instrument chips and the next objective stay on screen, so a
+// screenshot reads like a poster instead of a dashboard. Warnings still cut
+// through, because a pretty stall is still a stall.
+function drawScenicHud(ctx, game, time) {
+  const { plane, missionState } = game;
+  const grad = ctx.createLinearGradient(0, 0, 0, 92);
+  grad.addColorStop(0, "rgba(8,18,32,0.72)");
+  grad.addColorStop(1, "rgba(8,18,32,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, VIEW.width, 92);
+  label(ctx, "SKYWARD SORTIE", 28, 42, 27, "#ffffff");
+  label(ctx, `${missionState.mission.name}  ·  Vesper Cay`, 30, 68, 15, GOLD, "left", "600");
+  label(ctx, `SCORE ${missionState.score}`, VIEW.width - 28, 42, 20, INK, "right");
+  label(ctx, `★ ${game.starsBank}`, VIEW.width - 28, 68, 15, GOLD, "right", "600");
+
+  const chip = (x, title, value) => {
+    panel(ctx, x, VIEW.height - 74, 148, 52, 12);
+    label(ctx, title, x + 16, VIEW.height - 50, 11, DIM);
+    label(ctx, value, x + 16, VIEW.height - 28, 21, "#ffffff");
+  };
+  chip(24, "AIRSPEED", `${Math.round(plane.speedKt)} kt`);
+  chip(184, "ALTITUDE", `${Math.round(plane.y)} m`);
+
+  const next = missionState.checklist.find((item) => !item.done);
+  if (next) {
+    ctx.font = "600 16px 'Segoe UI', Arial, sans-serif";
+    const w = ctx.measureText(next.label).width + 64;
+    panel(ctx, VIEW.width - 24 - w, VIEW.height - 74, w, 52, 12);
+    ctx.beginPath();
+    ctx.arc(VIEW.width - w + 4, VIEW.height - 48, 9, 0, Math.PI * 2);
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    label(ctx, next.label, VIEW.width - w + 24, VIEW.height - 42, 16, INK, "left", "600");
+  }
+  drawWarnings(ctx, plane, missionState, time);
 }
 
 function drawTopBar(ctx, game) {
@@ -321,10 +364,10 @@ function drawBanner(ctx, text) {
 export function menuLayout() {
   const cards = [];
   for (let i = 0; i < 8; i++) {
-    cards.push({ x: 36, y: 184 + i * 61, w: 560, h: 53 });
+    cards.push({ x: 36, y: 178 + i * 57, w: 560, h: 50 });
   }
   const upgrades = UPGRADES.map((_, i) => ({ x: 946, y: 470 + i * 60, w: 150, h: 40 }));
-  return { cards, upgrades, fly: { x: 36, y: 684, w: 560, h: 60 } };
+  return { cards, upgrades, fly: { x: 36, y: 640, w: 560, h: 56 } };
 }
 
 export function drawMenu(ctx, game, time) {
@@ -364,14 +407,16 @@ export function drawMenu(ctx, game, time) {
   // Selected mission briefing + fly button.
   const mission = game.missions[game.selectedMission];
   panel(ctx, 632, 196, 612, 118, 12);
-  label(ctx, "BRIEFING", 656, 226, 13, GOLD);
-  wrapText(ctx, mission.brief, 656, 254, 564, 19, INK);
+  label(ctx, "BRIEFING", 656, 222, 13, GOLD);
+  wrapText(ctx, mission.brief, 656, 248, 564, 18, INK);
+  drawForecastStrip(ctx, game, mission);
   const fly = layout.fly;
   ctx.beginPath();
   ctx.roundRect(fly.x, fly.y, fly.w, fly.h, 12);
   ctx.fillStyle = "#e4572e";
   ctx.fill();
-  label(ctx, `▶  FLY: ${mission.name.toUpperCase()}`, fly.x + fly.w / 2, fly.y + 40, 23, "#ffffff", "center");
+  label(ctx, `▶  FLY: ${mission.name.toUpperCase()}`, fly.x + fly.w / 2, fly.y + 37, 23, "#ffffff", "center");
+  drawLogbook(ctx, game);
 
   // Hangar panel with the aeroplane and upgrades.
   panel(ctx, 632, 330, 612, 432, 12);
@@ -401,6 +446,86 @@ export function drawMenu(ctx, game, time) {
   });
   label(ctx, "Click a sortie, spend stars, then fly. Keys 1–8 pick a mission, Enter takes off.",
     656, 742, 13.5, DIM, "left", "600");
+}
+
+// One calm line under the briefing: sky, wind, thermals and your best time,
+// with the sortie route dotted along the bottom of the panel. Depth you can
+// read at a glance, not another wall of boxes.
+function drawForecastStrip(ctx, game, mission) {
+  const skies = {
+    dawn: "dawn patrol", noon: "midday sun",
+    sunset: "golden hour", storm: "storm front",
+  };
+  const air = mission.phase === "storm" ? "gusting crosswind"
+    : mission.windKt >= 9 ? "fresh breeze, light thermals"
+      : "light thermals over the bay";
+  const best = game.bestTimes && game.bestTimes[mission.id];
+  const record = best ? `best ${formatClock(best)} · par ${formatClock(mission.parSeconds)}`
+    : `par ${formatClock(mission.parSeconds)} · no time logged yet`;
+  label(ctx, `Forecast: ${skies[mission.phase] || mission.phase} · wind ${mission.windKt} kt · ${air}`,
+    656, 286, 14, "#bfe0f5", "left", "600");
+  label(ctx, record, 1220, 286, 14, GOLD, "right", "600");
+
+  // Route dots: rings or the drop target, spread in flying order.
+  const stops = mission.rings
+    ? mission.rings.map((ring) => [ring[0], ring[2]])
+    : mission.target ? [[mission.target.x, mission.target.z]] : [];
+  if (!stops.length) return;
+  const rx = (i) => stops.length === 1 ? 700
+    : 668 + (i / (stops.length - 1)) * 360;
+  ctx.strokeStyle = "rgba(255,211,77,0.55)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([2, 6]);
+  ctx.beginPath();
+  stops.forEach((stop, i) => {
+    void stop;
+    if (i === 0) ctx.moveTo(rx(i), 302);
+    else ctx.lineTo(rx(i), 302);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+  stops.forEach((stop, i) => {
+    void stop;
+    ctx.beginPath();
+    ctx.arc(rx(i), 302, mission.rings ? 5 : 7, 0, Math.PI * 2);
+    ctx.fillStyle = i === 0 ? GOLD : "rgba(200,230,255,0.9)";
+    ctx.fill();
+  });
+  label(ctx, mission.rings ? `route · ${stops.length} gates` : "route · drop zone",
+    1052, 307, 12.5, DIM, "left", "600");
+}
+
+// Pilot logbook: six medallions earned from stars and hangar work. They sit
+// under the fly button as one quiet row, gold when earned, dim until then.
+export function logbookMedals(game) {
+  const stars = game.missionStars || {};
+  const total = Object.values(stars).reduce((sum, n) => sum + n, 0);
+  const fitted = Object.values(game.upgrades || {}).reduce((sum, n) => sum + n, 0);
+  return [
+    ["FF", "FIRST FLIGHT", total >= 1],
+    ["RA", "RING ACE", (stars["ring-run"] || 0) >= 3],
+    ["SS", "STORM SURVIVOR", (stars["storm-return"] || 0) >= 1],
+    ["NO", "NIGHT OWL", (stars["night-mail"] || 0) >= 1],
+    ["HC", "HANGAR CHIEF", fitted >= 4],
+    ["IL", "ISLAND LEGEND", total >= 18],
+  ];
+}
+
+function drawLogbook(ctx, game) {
+  panel(ctx, 36, 704, 560, 68, 12);
+  label(ctx, "PILOT LOGBOOK", 54, 724, 12, GOLD);
+  const medals = logbookMedals(game);
+  const earned = medals.filter((medal) => medal[2]).length;
+  label(ctx, `${earned}/6 earned`, 578, 724, 12, DIM, "right", "600");
+  medals.forEach(([initials, name, got], i) => {
+    const cx = 82 + i * 92;
+    ctx.beginPath();
+    ctx.arc(cx, 744, 12, 0, Math.PI * 2);
+    ctx.fillStyle = got ? GOLD : "rgba(255,255,255,0.12)";
+    ctx.fill();
+    label(ctx, initials, cx, 748, 10.5, got ? "#4a3200" : DIM, "center");
+    label(ctx, name, cx, 766, 8.5, got ? INK : DIM, "center", "600");
+  });
 }
 
 function wrapText(ctx, text, x, y, maxWidth, size, color) {
@@ -473,7 +598,7 @@ export function drawPause(ctx) {
   panel(ctx, 390, 150, 500, 500, 16);
   label(ctx, "PAUSED", VIEW.width / 2, 214, 36, INK, "center");
   CONTROLS_TEXT.forEach(([key, action], i) => {
-    const y = 268 + i * 34;
+    const y = 262 + i * 31;
     label(ctx, key, 440, y, 15.5, GOLD, "left", "600");
     label(ctx, action, 840, y, 15.5, INK, "right", "600");
   });
